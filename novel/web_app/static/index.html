@@ -491,8 +491,11 @@
         let currentConfig = {};
         const AVAILABLE_MODELS = ['gemini-2.5-flash', 'gemini-3-flash', 'gemini-3-pro-high', 'gemini-3-pro-low', 'claude-sonnet-4-5', 'claude-opus-4-5-thinking'];
 
-        window.addEventListener('load', () => {
-            initModelList(); loadConfig(); refreshNovel();
+        window.addEventListener('load', async () => {
+            initModelList();
+            // 强制每次刷新/打开页面都进入新会话
+            await handleNewSession();
+
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('#cfg_model') && !e.target.closest('#modelList')) document.getElementById('modelList').classList.add('hidden');
             });
