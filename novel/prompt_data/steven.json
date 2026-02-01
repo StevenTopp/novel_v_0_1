@@ -1,0 +1,8 @@
+{
+  "system_prompt_prefix": "",
+  "user_prompt": "\u6bcf\u6b21\u751f\u6210\u4e00\u7ae0\u5185\u5bb95000\u5b57\uff0c\u5e76\u5728\u6700\u540e\u7ed9\u51fa\u4e0b\u4e00\u7ae0\u82823\u676120\u5b57\u5efa\u8bae",
+  "free_create_mode": false,
+  "freecreate_prompt": "",
+  "pre_hidden_freecreate_prompt": "",
+  "post_hidden_freecreate_prompt": ""
+}
