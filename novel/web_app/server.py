@@ -23,6 +23,7 @@ DATA_ROOT = BASE_DIR / "data"
 CONFIG_ROOT = BASE_DIR / "configs"
 PROMPT_DATA_ROOT = BASE_DIR / "prompt_data"
 USERS_FILE = BASE_DIR / "users.json"
+HIDDEN_PROMPTS_FILE = BASE_DIR / "hidden_system_prompts.json"
 
 # 确保目录存在
 DATA_ROOT.mkdir(parents=True, exist_ok=True)
@@ -101,6 +102,16 @@ def get_users_db():
 
 def save_users_db(db):
     USERS_FILE.write_text(json.dumps(db, indent=2), encoding='utf-8')
+
+def get_global_hidden_prompt(username: str) -> str:
+    """获取全局隐藏的 System Prompt (不在前端显示)"""
+    if not HIDDEN_PROMPTS_FILE.exists():
+        return ""
+    try:
+        data = json.loads(HIDDEN_PROMPTS_FILE.read_text(encoding='utf-8'))
+        return data.get(username, "")
+    except:
+        return ""
 
 def hash_password(password: str, salt: str = None) -> (str, str):
     if not salt:
@@ -389,10 +400,16 @@ async def generate_outline(req: OutlineRequest, username: str = Depends(get_curr
     user_data_dir.mkdir(parents=True, exist_ok=True)
     new_file_path = user_data_dir / f"{timestamp}.txt"
 
+    # 获取全局隐藏 Prompt
+    global_hidden = get_global_hidden_prompt(username)
+
     # 将大纲要求拼接到 System Prompt 中，以获得更高权重
     # 隐藏的专家设定
     HIDDEN_PROMPT = "你是一名专业的作家，擅长小说创作，文笔极佳，情节设计引人入胜。"
-    base_system = f"{HIDDEN_PROMPT}\n{config['system_prompt_prefix']}"
+
+    # 组合 System Prompt: 全局隐藏 + 专家设定 + 用户设定
+    base_prefix = f"{global_hidden}\n{HIDDEN_PROMPT}" if global_hidden else HIDDEN_PROMPT
+    base_system = f"{base_prefix}\n{config['system_prompt_prefix']}"
 
     if config.get("free_create_mode"):
         # 自由模式下，跳过繁琐的模板，直接使用用户输入的内容
@@ -421,9 +438,15 @@ async def generate_outline(req: OutlineRequest, username: str = Depends(get_curr
     messages = []
     if config.get("free_create_mode"):
          print(f"[{username}] 使用自由创作模式生成大纲...")
+
+         # 注入全局隐藏 Prompt 到 pre_hidden
+         pre_hidden = config.get("pre_hidden_freecreate_prompt", "待补充")
+         if global_hidden:
+             pre_hidden = f"{global_hidden}\n{pre_hidden}"
+
          messages = free_create_mode.build_outline_messages(
              freecreate_prompt=config.get("freecreate_prompt", ""),
-             pre_hidden_freecreate_prompt=config.get("pre_hidden_freecreate_prompt", "待补充"),
+             pre_hidden_freecreate_prompt=pre_hidden,
              post_hidden_freecreate_prompt=config.get("post_hidden_freecreate_prompt", ""),
              outline_requirements=outline_requirements
          )
@@ -469,17 +492,30 @@ async def generate_novel(req: GenerateRequest, username: str = Depends(get_curre
         print(f"DEBUG: Error reading {path}: {e}")
         context = ""
 
+    # 获取全局隐藏 Prompt
+    global_hidden = get_global_hidden_prompt(username)
+
     # 隐藏的专家设定
     HIDDEN_PROMPT = "你是一名专业的作家，擅长小说创作。"
-    system_prompt = f"{HIDDEN_PROMPT}\n{config['system_prompt_prefix']}\n\n当前小说内容：\n{context}"
+
+    # 组合 System Prompt
+    base_prefix = f"{global_hidden}\n{HIDDEN_PROMPT}" if global_hidden else HIDDEN_PROMPT
+    system_prompt = f"{base_prefix}\n{config['system_prompt_prefix']}\n\n当前小说内容：\n{context}"
+
     user_prompt = req.user_prompt if req.user_prompt else config["user_prompt"]
 
     messages = []
     if config.get("free_create_mode"):
         print(f"[{username}] 使用自由创作模式续写...")
+
+        # 注入全局隐藏 Prompt 到 pre_hidden
+        pre_hidden = config.get("pre_hidden_freecreate_prompt", "待补充")
+        if global_hidden:
+            pre_hidden = f"{global_hidden}\n{pre_hidden}"
+
         messages = free_create_mode.build_generate_messages(
             freecreate_prompt=config.get("freecreate_prompt", ""),
-            pre_hidden_freecreate_prompt=config.get("pre_hidden_freecreate_prompt", "待补充"),
+            pre_hidden_freecreate_prompt=pre_hidden,
             post_hidden_freecreate_prompt=config.get("post_hidden_freecreate_prompt", ""),
             context=context, # 完整 context
             user_prompt=user_prompt
