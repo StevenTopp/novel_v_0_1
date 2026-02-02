@@ -18,7 +18,7 @@ from openai import AsyncOpenAI
 import free_create_mode
 
 # ================= 全局配置 & 路径 =================
-BASE_DIR = Path(r"/home/server_migration/novel")
+BASE_DIR = Path(r"/home/novel_v_0_1/novel")
 DATA_ROOT = BASE_DIR / "data"
 CONFIG_ROOT = BASE_DIR / "configs"
 PROMPT_DATA_ROOT = BASE_DIR / "prompt_data"
@@ -499,7 +499,7 @@ async def generate_novel(req: GenerateRequest, username: str = Depends(get_curre
     HIDDEN_PROMPT = "你是一名专业的作家，擅长小说创作。"
 
     # 组合 System Prompt
-    base_prefix = f"{global_hidden}\n{HIDDEN_PROMPT}" if global_hidden else HIDDEN_PROMPT
+    base_prefix = f"{HIDDEN_PROMPT}\n{global_hidden}" if global_hidden else HIDDEN_PROMPT
     system_prompt = f"{base_prefix}\n{config['system_prompt_prefix']}\n\n当前小说内容：\n{context}"
 
     user_prompt = req.user_prompt if req.user_prompt else config["user_prompt"]
